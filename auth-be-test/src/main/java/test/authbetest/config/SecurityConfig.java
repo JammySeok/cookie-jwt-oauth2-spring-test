@@ -10,10 +10,13 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import test.authbetest.config.filter.JwtAuthenticationFilter;
 import test.authbetest.oauth2.handler.OAuth2FailureHandler;
 import test.authbetest.oauth2.handler.OAuth2SuccessHandler;
 import test.authbetest.oauth2.service.CustomOAuth2UserService;
 import test.authbetest.oauth2.service.CustomOidcUserService;
+import test.authbetest.service.AuthService;
 
 @Configuration
 @EnableWebSecurity
@@ -26,13 +29,14 @@ public class SecurityConfig {
             CustomOAuth2UserService customOAuth2UserService,
             CustomOidcUserService customOidcUserService,
             OAuth2SuccessHandler oAuth2SuccessHandler,
-            OAuth2FailureHandler oAuth2FailureHandler
+            OAuth2FailureHandler oAuth2FailureHandler,
+            AuthService authService
     ) throws Exception {
 
         http
                 .csrf(AbstractHttpConfigurer::disable)  // 쿠키 방식이라 CSRF 대상이지만 SameSite=Lax로 방어하므로 비활성화
                 .formLogin(AbstractHttpConfigurer::disable)  // 프론트가 따로 있으니 폼로그인 활성화할 필요 없음 (CSR)
-                .httpBasic(AbstractHttpConfigurer::disable)  // Basic 방식 사용하지 않아서 비활성화 (Bearer 방식 사용)
+                .httpBasic(AbstractHttpConfigurer::disable)  // Basic 방식 사용하지 않아서 비활성화 (쿠키 기반 JWT 사용)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))  // 세션을 활성화하지 않음 (JWT 사용)
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))  // todo. (개발용) H2 console frameset 사용. 운영시 삭제
 
@@ -55,11 +59,13 @@ public class SecurityConfig {
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 
+                // JWT 인증 필터: 컨트롤러 전에 쿠키의 accessToken 검증
+                .addFilterBefore(new JwtAuthenticationFilter(authService), UsernamePasswordAuthenticationFilter.class)
+
                 // 페이지 접근 설정
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()  // 인증 관련은 전부 통과
                         .requestMatchers("/error").permitAll()  // 예외 응답(/error)이 인증에 막히지 않도록
-                        .requestMatchers("/users/**").permitAll()  // todo. (개발용) 유저 기능 테스트용 (실제는 envoy 필터)
                         .requestMatchers("/h2-console/**").permitAll()  // todo. (개발용) H2 console. 운영시 삭제
                         .anyRequest().authenticated()  // 나머지는 인증해준 유저만
                 );

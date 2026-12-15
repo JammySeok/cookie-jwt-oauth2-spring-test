@@ -3,6 +3,7 @@ package test.authbetest.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import test.authbetest.model.dto.request.UserReq;
 import test.authbetest.model.dto.response.BaseRes;
@@ -17,7 +18,7 @@ public class UserController {
 
     @PutMapping("/my/profile")
     public ResponseEntity<BaseRes<Void>> updateMyProfile(
-            @RequestHeader("X-User-Idx") Long userIdx,  // (테스트용) Postman으로 header 세팅
+            @AuthenticationPrincipal Long userIdx,
             @RequestBody @Valid UserReq request
     ) {
 
