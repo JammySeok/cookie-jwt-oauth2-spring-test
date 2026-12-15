@@ -10,8 +10,8 @@ import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Service;
+import test.authbetest.model.dto.response.SocialLoginRes;
 import test.authbetest.model.enums.SocialProvider;
-import test.authbetest.oauth2.SocialLoginResult;
 
 import java.util.HashMap;
 import java.util.List;
@@ -43,7 +43,7 @@ public class CustomOidcUserService extends OidcUserService {
         log.info("[OIDC] provider=GOOGLE, providerId={}, email={}, nickname={}", providerId, email, nickname);
 
         // 유저 찾기 or 회원가입
-        SocialLoginResult result = socialLoginService.findOrRegister(SocialProvider.GOOGLE, providerId, email, emailVerified, nickname);
+        SocialLoginRes result = socialLoginService.findOrRegister(SocialProvider.GOOGLE, providerId, email, emailVerified, nickname);
 
         // 구글 claims는 수정 불가. 복사한 뒤 회원 idx 추가
         Map<String, Object> claims = new HashMap<>(oidcUser.getClaims());

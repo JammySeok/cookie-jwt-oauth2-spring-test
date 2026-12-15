@@ -9,8 +9,8 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
+import test.authbetest.model.dto.response.SocialLoginRes;
 import test.authbetest.model.enums.SocialProvider;
-import test.authbetest.oauth2.SocialLoginResult;
 
 import java.util.List;
 import java.util.Map;
@@ -71,7 +71,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         log.info("[OAuth2] providerId={}, email={}, nickname={}", providerId, email, nickname);
 
         // 유저 찾기 or 회원가입
-        SocialLoginResult result = socialLoginService.findOrRegister(provider, providerId, email, emailVerified, nickname);
+        SocialLoginRes result = socialLoginService.findOrRegister(provider, providerId, email, emailVerified, nickname);
 
         // 성공 핸들러에 넘길 데이터
         return new DefaultOAuth2User(

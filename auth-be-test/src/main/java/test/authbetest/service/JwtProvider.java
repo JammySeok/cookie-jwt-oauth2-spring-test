@@ -5,7 +5,9 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
@@ -41,7 +43,7 @@ public class JwtProvider {
      * @param token: AccessToken
      */
     public void validateAccessToken(String token) {
-        validateToken(token, "만료된 접근 토큰");
+        validateToken(token, "EXPIRED_ACCESS_TOKEN");
     }
 
     /**
@@ -49,7 +51,7 @@ public class JwtProvider {
      * @param token: RefreshToken
      */
     public void validateRefreshToken(String token) {
-        validateToken(token, "만료된 갱신 토큰");
+        validateToken(token, "EXPIRED_REFRESH_TOKEN");
     }
 
     /**
@@ -64,9 +66,9 @@ public class JwtProvider {
                     .build()
                     .parseSignedClaims(token);
         } catch (ExpiredJwtException e) {
-            throw new RuntimeException(errMsg);
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, errMsg);
         } catch (JwtException | IllegalArgumentException e) {
-            throw new RuntimeException("유효하지 않는 토큰");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "INVALID_TOKEN");
         }
     }
 
@@ -91,7 +93,7 @@ public class JwtProvider {
         try {
             return Long.parseLong(getSubject(token));
         } catch (JwtException | IllegalArgumentException e) {
-            throw new RuntimeException("유효하지 않은 토큰");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "INVALID_TOKEN");
         }
     }
 

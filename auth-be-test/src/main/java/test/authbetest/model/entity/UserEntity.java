@@ -62,4 +62,5 @@ public class UserEntity {
     public void recordLogin() {
         this.lastLoginDate = LocalDateTime.now();
     }
+    public boolean isSocialOnly() {return this.password == null;}
 }

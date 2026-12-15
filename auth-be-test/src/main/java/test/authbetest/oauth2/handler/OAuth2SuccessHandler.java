@@ -9,6 +9,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.UriComponentsBuilder;
 import test.authbetest.model.dto.response.LoginRes;
 import test.authbetest.service.AuthService;
 import test.authbetest.util.CookieUtil;
@@ -31,6 +33,9 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
     @Value("${app.oauth2.profile-redirect-uri}")
     private String profileRedirectUri;
 
+    @Value("${app.oauth2.failure-redirect-uri}")
+    private String failureRedirectUri;
+
     @Override
     public void onAuthenticationSuccess(
             HttpServletRequest request,
@@ -43,8 +48,16 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         Long userIdx = principal.getAttribute("userIdx");
         boolean newUser = Boolean.TRUE.equals(principal.getAttribute("newUser"));
 
-        // 소셜 로그인
-        LoginRes loginRes = authService.completeSocialLogin(userIdx);
+        // 소셜 로그인 (휴면·정지·탈퇴 등 실패 시 프론트 로그인 페이지로)
+        LoginRes loginRes;
+        try {
+            loginRes = authService.completeSocialLogin(userIdx);
+        } catch (RuntimeException e) {
+            String errorCode = (e instanceof ResponseStatusException rse) ? rse.getReason() : "LOGIN_FAILED";
+            log.info("[OAuth2] 로그인 실패 userIdx={}, error={}", userIdx, errorCode);
+            redirectToFailure(response, errorCode);
+            return;
+        }
 
         // 인증 토큰 쿠키로 전달
         CookieUtil.addCookie(response, "accessToken", loginRes.accessToken(), ACCESS_TOKEN_MAX_AGE);
@@ -56,5 +69,15 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         log.info("[OAuth2] 로그인 성공 userIdx={}, newUser={}, redirect={}", userIdx, newUser, redirectUri);
 
         response.sendRedirect(redirectUri);
+    }
+
+    // 실패 페이지로 리다이렉트 (실패 핸들러와 같은 형식: {failure-redirect-uri}?error=코드)
+    private void redirectToFailure(HttpServletResponse response, String errorCode) throws IOException {
+        String url = UriComponentsBuilder.fromUriString(failureRedirectUri)
+                .queryParam("error", errorCode)
+                .build()
+                .encode()
+                .toUriString();
+        response.sendRedirect(url);
     }
 }

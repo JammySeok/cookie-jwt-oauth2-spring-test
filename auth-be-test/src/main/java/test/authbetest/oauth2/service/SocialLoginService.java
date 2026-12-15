@@ -5,11 +5,11 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import test.authbetest.model.dto.response.SocialLoginRes;
 import test.authbetest.model.entity.SocialAccountEntity;
 import test.authbetest.model.entity.UserEntity;
 import test.authbetest.model.entity.UserProfileEntity;
 import test.authbetest.model.enums.SocialProvider;
-import test.authbetest.oauth2.SocialLoginResult;
 import test.authbetest.repository.SocialAccountRepository;
 import test.authbetest.repository.UserProfileRepository;
 import test.authbetest.repository.UserRepository;
@@ -28,7 +28,7 @@ public class SocialLoginService {
      * - 토큰 발급은 하지 않음 (성공 핸들러에서 AuthService.completeSocialLogin으로 처리)
      */
     @Transactional
-    public SocialLoginResult findOrRegister(
+    public SocialLoginRes findOrRegister(
             SocialProvider provider, String providerId,
             String email, boolean emailVerified,
             String nickname
@@ -45,7 +45,7 @@ public class SocialLoginService {
                 .orElse(null);
 
         if (linked != null) {
-            return new SocialLoginResult(linked.getUser().getIdx(), false);
+            return new SocialLoginRes(linked.getUser().getIdx(), false);
         }
 
         // 같은 이메일의 회원이 있고, provider가 이메일 소유를 확인함 (기존 회원에 소셜 계정 연결)
@@ -62,7 +62,7 @@ public class SocialLoginService {
                             .build()
             );
 
-            return new SocialLoginResult(sameEmail.getIdx(), false);
+            return new SocialLoginRes(sameEmail.getIdx(), false);
         }
 
         // 같은 이메일 회원은 있지만 이메일 인증이 안 된 경우 (연결도 가입도 하지 않고 거절)
@@ -76,7 +76,7 @@ public class SocialLoginService {
          * - 회원가입 (유저 상세정보는 빈값)
          */
         UserEntity userEntity = registerSocialUser(email, nickname, provider, providerId);
-        return new SocialLoginResult(userEntity.getIdx(), true);
+        return new SocialLoginRes(userEntity.getIdx(), true);
     }
 
     // 소셜 신규 회원 가입: 회원 + 빈 프로필 + 소셜 계정 연결 생성
