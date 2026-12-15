@@ -1,0 +1,7 @@
+package test.authbetest.model.dto.response;
+
+public record BaseRes<T> (
+        String code,
+        String message,
+        T data
+) {}
