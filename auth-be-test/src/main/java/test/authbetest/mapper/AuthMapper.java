@@ -27,9 +27,9 @@ public class AuthMapper {
         return UserProfileEntity.builder()
                 .userIdx(userIdx)
                 .name(user != null ? user.name() : null)
+                .gender(user != null && user.gender() != null ? user.gender() : Gender.NONE)
                 .birth(user != null ? user.birth() : null)
                 .phone(user != null ? user.phone() : null)
-                .gender(user != null ? user.gender() : Gender.NONE)
                 .build();
     }
 

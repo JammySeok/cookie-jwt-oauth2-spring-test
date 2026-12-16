@@ -25,12 +25,12 @@ public class UserProfileEntity {
     private Gender gender;
 
     @Builder
-    public UserProfileEntity(Long userIdx, String name, LocalDate birth, String phone, Gender gender) {
+    public UserProfileEntity(Long userIdx, String name, Gender gender, LocalDate birth, String phone) {
         this.userIdx = userIdx;
         this.name = name;
+        this.gender = gender;
         this.birth = birth;
         this.phone = phone;
-        this.gender = gender;
     }
 
     public void updateProfile(String name, Gender gender, LocalDate birth, String phone) {

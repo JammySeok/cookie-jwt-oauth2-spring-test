@@ -31,7 +31,6 @@ export default function ProfilePage() {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          // "X-User-Idx": "100", // 테스트용: 서버 로그의 userIdx 값 (원래는 Envoy가 넘김)
         },
 
         body: JSON.stringify(userData),

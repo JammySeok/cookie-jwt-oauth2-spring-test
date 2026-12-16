@@ -9,6 +9,7 @@ import test.authbetest.model.dto.response.SocialLoginRes;
 import test.authbetest.model.entity.SocialAccountEntity;
 import test.authbetest.model.entity.UserEntity;
 import test.authbetest.model.entity.UserProfileEntity;
+import test.authbetest.model.enums.Gender;
 import test.authbetest.model.enums.SocialProvider;
 import test.authbetest.repository.SocialAccountRepository;
 import test.authbetest.repository.UserProfileRepository;
@@ -94,7 +95,7 @@ public class SocialLoginService {
         userProfileRepository.save(UserProfileEntity.builder()
                 .userIdx(userEntity.getIdx())
                 .name(null)
-                .gender(null)
+                .gender(Gender.NONE)
                 .birth(null)
                 .phone(null)
                 .build());
