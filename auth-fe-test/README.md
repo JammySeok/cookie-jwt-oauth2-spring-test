@@ -1,36 +1,29 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# auth-fe-test
 
-## Getting Started
+백엔드(`auth-be-test`)의 쿠키 기반 JWT 인증과 OAuth2 소셜 로그인 흐름을 브라우저에서 확인하기 위한 Next.js 프론트입니다.
+프로젝트 전체 설명은 [루트 README](../README.md)를 참고하세요.
 
-First, run the development server:
+## 실행
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`http://localhost:3000`에서 확인합니다. 백엔드(`localhost:8080`)와 Redis가 먼저 실행되어 있어야 합니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 페이지
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| 경로                | 내용                                                                   |
+| ------------------- | ---------------------------------------------------------------------- |
+| `/`                 | 로그인·마이페이지 이동, 토큰 재발급, 로그아웃                          |
+| `/login`            | 로컬 로그인, 구글·네이버 로그인, OAuth2 실패 사유 표시 (`?error=코드`) |
+| `/register`         | 로컬 회원가입                                                          |
+| `/register/profile` | 추가 정보 입력 (소셜 신규 가입 시 이동), 프로필 수정                   |
+| `/my`               | 마이페이지 조회                                                        |
+| `/my/profile`       | 프로필 조회                                                            |
 
-## Learn More
+## 참고
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `/api/*` 요청은 `next.config.ts`의 rewrites로 `http://localhost:8080`에 프록시됩니다. 브라우저 기준 같은 출처 요청이라 CORS 설정 없이 쿠키가 자동으로 전송됩니다.
+- 소셜 로그인 링크만 백엔드(`localhost:8080`)로 직접 이동합니다. OAuth2 콜백이 provider에 등록한 백엔드 주소로 돌아와야 하기 때문입니다.

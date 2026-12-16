@@ -26,10 +26,10 @@ export default function ProfilePage() {
         if (res.ok) {
           const body: BaseResponse<ProfileResponse> = await res.json();
 
-          setName(body.data.name);
-          setGender(body.data.gender);
-          setBirth(body.data.birth);
-          setPhone(body.data.phone);
+          setName(body.data.name ?? "");
+          setGender(body.data.gender ?? "");
+          setBirth(body.data.birth ?? "");
+          setPhone(body.data.phone ?? "");
         } else if (res.status == 401) {
           setError("로그인이 필요합니다.");
         } else {
