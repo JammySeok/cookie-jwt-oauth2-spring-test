@@ -54,7 +54,10 @@ export default function RegisterPage() {
         alert("회원가입이 완료되었습니다.");
         router.push("/login");
       } else {
-        setError(`회원가입 실패 (${res.status})`);
+        const body = await res.json().catch(() => null);
+        const detail =
+          body?.errors?.[0]?.defaultMessage ?? body?.message ?? res.status;
+        setError(`회원가입 실패 (${detail})`);
       }
     } catch {
       setError("서버에 연결할 수 없습니다.");

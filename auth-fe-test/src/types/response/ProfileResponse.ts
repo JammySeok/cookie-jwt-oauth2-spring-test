@@ -1,6 +1,6 @@
 export interface ProfileResponse {
-  name: string;
-  gender: string;
-  birth: string;
-  phone: string;
+  name: string | null;
+  gender: string | null;
+  birth: string | null;
+  phone: string | null;
 }

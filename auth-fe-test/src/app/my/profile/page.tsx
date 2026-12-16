@@ -33,7 +33,10 @@ export default function ProfilePage() {
         } else if (res.status == 401) {
           setError("로그인이 필요합니다.");
         } else {
-          setError(`조회 실패 (${res.status})`);
+          const body = await res.json().catch(() => null);
+          const detail =
+            body?.errors?.[0]?.defaultMessage ?? body?.message ?? res.status;
+          setError(`조회 실패 (${detail})`);
         }
       } catch {
         setError("서버에 연결 할 수 없습니다.");

@@ -40,7 +40,10 @@ export default function ProfilePage() {
         alert("정상 처리 되었습니다.");
         router.push("/");
       } else {
-        setError(`입력 실패 (${res.status})`);
+        const body = await res.json().catch(() => null);
+        const detail =
+          body?.errors?.[0]?.defaultMessage ?? body?.message ?? res.status;
+        setError(`입력 실패 (${detail})`);
       }
     } catch {
       setError("서버에 연결할 수 없습니다.");

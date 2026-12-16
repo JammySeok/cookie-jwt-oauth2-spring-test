@@ -3,7 +3,7 @@
 import { LoginRequest } from "@/types/requset/LoginRequest";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -11,6 +11,11 @@ export default function LoginPage() {
   const [error, setError] = useState("");
 
   const router = useRouter();
+  // OAuth2 로그인 실패 시 백엔드가 /login?error=코드 로 리다이렉트 -> 실패 사유 표시
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("error");
+    if (code) setError(`로그인 실패 (${code})`);
+  }, []);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -31,7 +36,10 @@ export default function LoginPage() {
       if (res.ok) {
         router.push("/");
       } else {
-        setError(`로그인 실패 (${res.status})`);
+        const body = await res.json().catch(() => null);
+        const detail =
+          body?.errors?.[0]?.defaultMessage ?? body?.message ?? res.status;
+        setError(`로그인 실패 (${detail})`);
       }
     } catch (e) {
       setError("서버에 연결할 수 없습니다.");
