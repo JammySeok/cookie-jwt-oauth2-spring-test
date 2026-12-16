@@ -246,9 +246,7 @@ spring:
 
 ### 그 외
 - **회원당 refresh 하나:** 다른 기기에서 로그인하면 이전 기기의 refresh가 덮어써져 재발급이 실패합니다. 다중 기기 로그인이 필요하면 기기별 키가 필요합니다.
-- **블랙리스트 TTL 고정(10분):** 로그아웃 시점부터 10분을 잡아, 토큰 만료 후에도 키가 조금 더 남습니다. 토큰의 남은 만료 시간으로 TTL을 잡으면 더 정확합니다.
 - **OAuth2 인가 요청의 세션 저장:** `oauth2Login`은 기본적으로 인가 요청(state)을 HttpSession에 저장합니다. 서버가 여러 대면 콜백이 다른 서버로 갈 때 실패할 수 있어, 쿠키 기반 `AuthorizationRequestRepository`가 필요합니다.
-- **쿠키 도메인:** 로컬에서는 쿠키가 포트를 구분하지 않아 8080에서 발급한 쿠키가 3000에도 적용됩니다. 배포 시 프론트와 백엔드 도메인이 다르면 쿠키 `Domain` 설정이 필요합니다.
 - **에러 응답:** 커스텀 예외 없이 `ResponseStatusException`과 Spring 기본 에러 응답(`/error`)을 사용했습니다. 실무에서는 `ErrorCode` + `@RestControllerAdvice`로 응답 형식을 통일하고 `include-message`는 끕니다.
 - **이메일 정규화 미적용:** 대소문자만 다른 이메일은 다른 계정으로 가입됩니다.
 
@@ -260,4 +258,3 @@ spring:
 - [Google - OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
 - [네이버 로그인 API 명세](https://developers.naver.com/docs/login/devguide/devguide.md)
 - [JJWT GitHub](https://github.com/jwtk/jjwt)
-- [MDN - HTTP Cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies)
