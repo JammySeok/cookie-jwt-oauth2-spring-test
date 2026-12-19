@@ -234,9 +234,16 @@ access 유무 검사를 지우고, 블랙리스트 등록만 access가 있을 �
 | Redis `RT:{idx}` | 남음 | 삭제 |
 | 이후 재발급 | 성공 → 로그아웃했는데 다시 로그인 상태 | 401 `MISSING_TOKEN` |
 
-### 카카오 OIDC 전환 과정 → [#1](https://github.com/JammySeok/cookie-jwt-oauth2-spring-test/issues/1)
 
-카카오·네이버의 OIDC 지원 범위를 비교해 카카오만 OIDC로 전환했고, 그 과정의 설정 오류와 테스트 결과를 정리했습니다.
+### 카카오·네이버의 OIDC 지원 여부 재검토
+
+카카오·네이버는 OIDC를 지원하지 않는 것으로 알고 OAuth2로 구현했지만, 확인해 보니 둘 다 OIDC를 지원하고 있었습니다.
+
+- 각 provider의 OIDC Discovery 문서(`/.well-known/openid-configuration`)를 비교
+- 카카오: ID Token에 필요한 정보(`sub`, `email`, `nickname`)가 있고 userinfo도 OIDC 표준 형식 → **OIDC로 전환**
+- 네이버: ID Token에 `sub`만 있고 userinfo가 OAuth2용 형식(`/v1/nid/me`) → **OAuth2 유지**
+
+자세한 비교 내용과 테스트 결과는 [#1](https://github.com/JammySeok/cookie-jwt-oauth2-spring-test/issues/1)에 정리했습니다.
 
 
 ## 한계와 개선 방향
