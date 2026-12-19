@@ -16,23 +16,24 @@ import test.authbetest.service.AuthService;
 import test.authbetest.util.CookieUtil;
 
 import java.io.IOException;
+import java.time.Duration;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
-    private static final long ACCESS_TOKEN_MAX_AGE = 60 * 10;  // 10분
-    private static final long REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 14;  // 14일
-
     private final AuthService authService;
+
+    @Value("${custom.jwt.access-token-expiration}")
+    private Duration accessTokenExpiration;
+    @Value("${custom.jwt.refresh-token-expiration}")
+    private Duration refreshTokenExpiration;
 
     @Value("${app.oauth2.success-redirect-uri}")
     private String successRedirectUri;
-
     @Value("${app.oauth2.profile-redirect-uri}")
     private String profileRedirectUri;
-
     @Value("${app.oauth2.failure-redirect-uri}")
     private String failureRedirectUri;
 
@@ -60,8 +61,8 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         }
 
         // 인증 토큰 쿠키로 전달
-        CookieUtil.addCookie(response, "accessToken", loginRes.accessToken(), ACCESS_TOKEN_MAX_AGE);
-        CookieUtil.addCookie(response, "refreshToken", loginRes.refreshToken(), REFRESH_TOKEN_MAX_AGE);
+        CookieUtil.addCookie(response, "accessToken", loginRes.accessToken(), accessTokenExpiration.toSeconds());
+        CookieUtil.addCookie(response, "refreshToken", loginRes.refreshToken(), refreshTokenExpiration.toSeconds());
 
         // 이번에 새로 가입한 회원이면 추가 입력 페이지로 (건너뛰기 가능), 아니면 메인으로
         String redirectUri = newUser ? profileRedirectUri : successRedirectUri;

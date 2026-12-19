@@ -1,6 +1,7 @@
 package test.authbetest.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import test.authbetest.repository.RedisRepository;
 import test.authbetest.repository.UserProfileRepository;
 import test.authbetest.repository.UserRepository;
 
+import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
 @Service
@@ -33,6 +35,10 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
 
+    @Value("${custom.jwt.access-token-expiration}")
+    private Duration accessTokenExpiration;
+    @Value("${custom.jwt.refresh-token-expiration}")
+    private Duration refreshTokenExpiration;
 
     // 회원가입
     @Transactional
@@ -117,7 +123,7 @@ public class AuthService {
 
         // Access 토큰 블랙리스트 등록 (이미 만료되어 쿠키가 없으면 등록할 필요 없음)
         if (accessToken != null) {
-            redisRepository.save("BL:" + accessToken, "logout", 10, TimeUnit.MINUTES);
+            redisRepository.save("BL:" + accessToken, "logout", accessTokenExpiration.toSeconds(), TimeUnit.SECONDS);
         }
     }
 
@@ -196,7 +202,7 @@ public class AuthService {
         String accessToken = jwtProvider.createAccessToken(subject, role);
         String refreshToken = jwtProvider.createRefreshToken(subject);
 
-        redisRepository.save("RT:" + subject, refreshToken, 14, TimeUnit.DAYS);
+        redisRepository.save("RT:" + subject, refreshToken, refreshTokenExpiration.toSeconds(), TimeUnit.SECONDS);
 
         return authMapper.entityToLoginRes(accessToken, refreshToken, entity);
     }

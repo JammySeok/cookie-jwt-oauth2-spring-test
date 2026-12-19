@@ -3,6 +3,7 @@ package test.authbetest.controller;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -13,6 +14,8 @@ import test.authbetest.model.dto.request.RegisterReq;
 import test.authbetest.service.AuthService;
 import test.authbetest.util.CookieUtil;
 
+import java.time.Duration;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/auth")
@@ -20,8 +23,10 @@ public class AuthController {
 
     private final AuthService authService;
 
-    private static final long ACCESS_TOKEN_MAX_AGE = 60 * 10;  // 10분
-    private static final long REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 14;  // 14일
+    @Value("${custom.jwt.access-token-expiration}")
+    private Duration accessTokenExpiration;
+    @Value("${custom.jwt.refresh-token-expiration}")
+    private Duration refreshTokenExpiration;
 
     /**
      * 회원가입
@@ -53,9 +58,9 @@ public class AuthController {
         LoginRes data = authService.login(request);
 
         // Access Cookie 설정 (key: accessToken, value: AccessToken) - 10분
-        CookieUtil.addCookie(response, "accessToken", data.accessToken(), ACCESS_TOKEN_MAX_AGE);
+        CookieUtil.addCookie(response, "accessToken", data.accessToken(), accessTokenExpiration.toSeconds());
         // Refresh Cookie 설정 (key: refreshToken, value: RefreshToken) - 14일
-        CookieUtil.addCookie(response, "refreshToken", data.refreshToken(), REFRESH_TOKEN_MAX_AGE);
+        CookieUtil.addCookie(response, "refreshToken", data.refreshToken(), refreshTokenExpiration.toSeconds());
 
         // cookie 세팅
         return ResponseEntity.ok()
@@ -99,7 +104,7 @@ public class AuthController {
         String accessToken = authService.renewToken(refreshToken);
 
         // 인증 쿠키 설정
-        CookieUtil.addCookie(response, "accessToken", accessToken, ACCESS_TOKEN_MAX_AGE);
+        CookieUtil.addCookie(response, "accessToken", accessToken, accessTokenExpiration.toSeconds());
 
         return ResponseEntity.ok()
                 .body(new BaseRes<>("200", "토큰 갱신", null));

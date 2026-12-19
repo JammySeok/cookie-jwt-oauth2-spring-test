@@ -90,6 +90,9 @@ app:
 
 custom:
   jwt:
+    access-token-expiration: 10m  # 10분
+    refresh-token-expiration: 14d  # 14일
+
     # 로컬 환경에서의 테스트 할 키 (유출되도 상관 X)
     secrets: "thisIsMyLocalTestSecretKeyForJwtTokenGeneration12345"
 
