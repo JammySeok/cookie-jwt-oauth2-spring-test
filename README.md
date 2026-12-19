@@ -1,6 +1,6 @@
 # 쿠키 기반 JWT 인증 & OAuth2 소셜 로그인
 
-HttpOnly 쿠키 기반 JWT 인증과 OAuth2(구글 OIDC, 네이버) 소셜 로그인을 Spring Boot로 구현하고, Next.js 프론트에서 실제 동작을 검증한 학습 프로젝트입니다.
+HttpOnly 쿠키 기반 JWT 인증과 소셜 로그인(구글·카카오 OIDC, 네이버 OAuth2)을 Spring Boot로 구현하고, Next.js 프론트에서 실제 동작을 검증한 학습 프로젝트입니다.
 
 > 이 프로젝트의 인증 코드를 기반으로 실제 프로젝트([BE-gachi.machugi.io](https://github.com/Cosmic-Unemployed-Kaguya/BE-gachi.machugi.io/tree/main/user))의 인증을 구현했습니다.
 
@@ -9,7 +9,8 @@ HttpOnly 쿠키 기반 JWT 인증과 OAuth2(구글 OIDC, 네이버) 소셜 로�
 
 - JWT를 **HttpOnly 쿠키**로 발급하고, 요청마다 **JWT 인증 필터**에서 검증해 `SecurityContext`에 회원 정보를 저장
 - **Redis**에 Refresh Token(`RT:{idx}`)과 로그아웃한 Access Token 블랙리스트(`BL:{token}`)를 저장해 재발급·로그아웃 처리
-- 구글은 **OIDC**, 네이버는 **OAuth2**로 분리 처리하고, 같은 이메일의 기존 회원에는 소셜 계정을 **연결**하는 정책 적용
+- 구글·카카오는 **OIDC**, 네이버는 **OAuth2**로 분리 처리하고, 같은 이메일의 기존 회원에는 소셜 계정을 **연결**하는 정책 적용
+- 카카오·네이버의 OIDC 지원 범위를 Discovery 문서로 비교해, 카카오만 OIDC로 전환 → [#1](https://github.com/JammySeok/cookie-jwt-oauth2-spring-test/issues/1)
 - access 만료 후 로그아웃 시 refresh 쿠키가 남는 문제를 재현하고 수정 → [트러블슈팅](#트러블슈팅)
 - RTR(Refresh Token Rotation)은 검토 후 미도입, 이유와 한계를 정리 → [한계와 개선 방향](#한계와-개선-방향)
 
@@ -46,12 +47,16 @@ HttpOnly 쿠키 기반 JWT 인증과 OAuth2(구글 OIDC, 네이버) 소셜 로�
 
 **1. OAuth2 키 발급 및 `.env` 작성**
 
-구글·네이버 개발자 콘솔에서 앱을 등록하고, 리디렉션 URI를 아래처럼 등록합니다.
+구글·카카오·네이버 개발자 콘솔에서 앱을 등록하고, 리디렉션 URI를 아래처럼 등록합니다.
 
 ```
 http://localhost:8080/auth/oauth2/callback/google
+http://localhost:8080/auth/oauth2/callback/kakao
 http://localhost:8080/auth/oauth2/callback/naver
 ```
+
+> 카카오는 [카카오 로그인]에서 **OpenID Connect를 활성화**해야 합니다. (미활성화 시 KOE205 에러)
+> 이메일 동의항목은 비즈 앱(개인 개발자 비즈 앱 포함)에서만 설정할 수 있습니다.
 
 `auth-be-test/.env.example`을 복사해 같은 폴더에 `.env`를 만들고, 발급받은 키를 넣습니다. (키가 없으면 서버가 시작되지 않음)
 
@@ -60,6 +65,8 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 NAVER_CLIENT_ID=
 NAVER_CLIENT_SECRET=
+KAKAO_CLIENT_ID=
+KAKAO_CLIENT_SECRET=
 ```
 
 **2. 실행**
@@ -117,7 +124,7 @@ sequenceDiagram
 | POST | `/auth/login` | 로컬 로그인, 토큰 쿠키 발급 | - |
 | POST | `/auth/reissue` | refresh 쿠키로 access 재발급 | - |
 | POST | `/auth/logout` | 로그아웃 (RT 삭제, 블랙리스트 등록, 쿠키 삭제) | - |
-| GET | `/auth/oauth2/authorization/{google\|naver}` | 소셜 로그인 시작 | - |
+| GET | `/auth/oauth2/authorization/{google\|kakao\|naver}` | 소셜 로그인 시작 | - |
 | GET | `/users/my` | 마이페이지 조회 | 필요 |
 | GET | `/users/my/profile` | 프로필 조회 | 필요 |
 | PUT | `/users/my/profile` | 프로필 수정 | 필요 |
@@ -151,12 +158,15 @@ sequenceDiagram
 
 - 문자열만 저장하므로 별도 `RedisConfig` 없이 Spring Boot가 자동 등록하는 `StringRedisTemplate`을 사용합니다.
 
-### 4. OIDC(구글)와 OAuth2(네이버) 분리
-| | 구글 | 네이버 |
-|---|---|---|
-| 방식 | OIDC (`OidcUserService`) | OAuth2 (`DefaultOAuth2UserService`) |
-| 사용자 정보 | ID Token의 표준 claim (`sub`, `email`, `email_verified`) | userinfo API 응답을 provider별로 파싱 (`response.id`, `response.email`) |
-| 이메일 인증 여부 | `email_verified`로 확인 | 제공하지 않음 → 인증된 것으로 간주 |
+### 4. OIDC(구글·카카오)와 OAuth2(네이버) 분리
+| | 구글 | 카카오 | 네이버 |
+|---|---|---|---|
+| 방식 | OIDC (`OidcUserService`) | OIDC (`OidcUserService`) | OAuth2 (`DefaultOAuth2UserService`) |
+| provider 설정 | Spring 기본 제공 | `issuer-uri` (OIDC Discovery) | 엔드포인트 직접 지정 |
+| 사용자 정보 | ID Token (`sub`, `email`, `name`) | ID Token (`sub`, `email`, `nickname`) | userinfo 응답 파싱 (`response.id`, `response.email`) |
+| 이메일 인증 여부 | ID Token의 `email_verified` | userinfo의 `email_verified` (ID Token에는 없음) | 제공하지 않음 → 인증된 것으로 간주 |
+
+- 네이버도 OIDC를 지원하지만, ID Token에 `sub`만 있고 userinfo가 OAuth2용 형식(`/v1/nid/me`)이라 OIDC로 바꿔도 얻는 것이 없어 OAuth2를 유지했습니다. → [#1](https://github.com/JammySeok/cookie-jwt-oauth2-spring-test/issues/1)
 
 ### 5. 소셜 계정 연결 정책
 1. `provider + providerId`로 이미 연결된 소셜 계정이면 → 그 회원으로 로그인
@@ -224,17 +234,7 @@ access 유무 검사를 지우고, 블랙리스트 등록만 access가 있을 �
 | Redis `RT:{idx}` | 남음 | 삭제 |
 | 이후 재발급 | 성공 → 로그아웃했는데 다시 로그인 상태 | 401 `MISSING_TOKEN` |
 
-### Spring Boot 4에서 에러 응답에 message가 빠지는 문제
-
-`server.error.include-message: always`를 설정했는데도 에러 응답 body에 `message`가 없었습니다. Spring Boot 4.0에서 에러 관련 설정이 `server.error.*`에서 `spring.web.error.*`로 이동했기 때문입니다.
-
-```yaml
-spring:
-  web:
-    error:
-      include-message: always
-      include-binding-errors: always
-```
+> 카카오 OIDC 전환 과정의 트러블슈팅은 [#1](https://github.com/JammySeok/cookie-jwt-oauth2-spring-test/issues/1)에 정리했습니다.
 
 
 ## 한계와 개선 방향
@@ -255,6 +255,8 @@ spring:
 
 ## 참고 자료
 - [Spring Security - OAuth2 Login](https://docs.spring.io/spring-security/reference/servlet/oauth2/login/index.html)
+- [OpenID Connect Discovery 1.0](https://openid.net/specs/openid-connect-discovery-1_0.html)
 - [Google - OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+- [카카오 로그인 설정하기](https://developers.kakao.com/docs/latest/ko/kakaologin/prerequisite)
 - [네이버 로그인 API 명세](https://developers.naver.com/docs/login/devguide/devguide.md)
 - [JJWT GitHub](https://github.com/jwtk/jjwt)
