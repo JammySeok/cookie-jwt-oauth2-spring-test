@@ -234,7 +234,9 @@ access 유무 검사를 지우고, 블랙리스트 등록만 access가 있을 �
 | Redis `RT:{idx}` | 남음 | 삭제 |
 | 이후 재발급 | 성공 → 로그아웃했는데 다시 로그인 상태 | 401 `MISSING_TOKEN` |
 
-> 카카오 OIDC 전환 과정의 트러블슈팅은 [#1](https://github.com/JammySeok/cookie-jwt-oauth2-spring-test/issues/1)에 정리했습니다.
+### 카카오 OIDC 전환 과정 → [#1](https://github.com/JammySeok/cookie-jwt-oauth2-spring-test/issues/1)
+
+카카오·네이버의 OIDC 지원 범위를 비교해 카카오만 OIDC로 전환했고, 그 과정의 설정 오류와 테스트 결과를 정리했습니다.
 
 
 ## 한계와 개선 방향
