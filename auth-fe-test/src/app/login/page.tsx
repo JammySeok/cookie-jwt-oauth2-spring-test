@@ -86,6 +86,12 @@ export default function LoginPage() {
           구글 로그인
         </a>
         <a
+          href="http://localhost:8080/auth/oauth2/authorization/kakao"
+          className="text-[#3C1E1E] font-bold"
+        >
+          카카오 로그인
+        </a>
+        <a
           href="http://localhost:8080/auth/oauth2/authorization/naver"
           className="text-[#03C75A] font-bold"
         >
